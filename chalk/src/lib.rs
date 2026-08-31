@@ -236,30 +236,12 @@ pub use monoid::AddMonoid;
 pub use monoid::FreeMonoid;
 pub use monoid::MulMonoid;
 
-trait_alias! {
-  /// An "alias trait" representing groups with the operator `+`. Equivalent to
-  /// [`AddMonoid`] and requiring implementations of [`std::ops::Neg`] and
-  /// [`std::ops::Sub`]
-  pub AddGroup = AddMonoid + std::ops::Neg<Output=Self> + Sub
-}
-
-trait_alias! {
-  /// An "alias trait" representing groups with the operator `*`. Equivalent to
-  /// [`MulMonoid`]` + `[`Invertible`]
-  pub MulGroup = MulMonoid + Invertible
-}
-
-trait_alias! {
-  /// An "alias trait" representing abelian groups with the operator `+`.
-  /// Equivalent to [`AddGroup`]` + `[`AddCommutative`]
-  pub AbelianAddGroup = AddGroup + AddCommutative
-}
-
-trait_alias! {
-  /// An "alias trait" representing abelian groups with the operator `*`.
-  /// Equivalent to [`AddGroup`]` + `[`AddCommutative`]
-  pub AbelianMulGroup = MulGroup + MulCommutative
-}
+mod group;
+pub use group::AbelianAddGroup;
+pub use group::AbelianMulGroup;
+pub use group::AddGroup;
+pub use group::FreeGroup;
+pub use group::MulGroup;
 
 trait_alias! {
   /// An "alias trait" representing rings that may or may not have an identity
