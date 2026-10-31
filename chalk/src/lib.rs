@@ -312,6 +312,9 @@ pub mod cyclic;
 #[cfg(feature = "matrix")]
 pub mod matrix;
 
+#[cfg(feature = "combo")]
+pub mod combo;
+
 macro_rules! implement {
   ($t:ty, [$($tr:ty,)*]) => { $(impl $tr for $t {})* };
 }
