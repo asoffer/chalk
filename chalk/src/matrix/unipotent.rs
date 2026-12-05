@@ -66,19 +66,24 @@ impl<R: Ring, B: PartialOrdBasis> UnipotentMatrix<R, B> {
     }))
   }
 
-  /// Wraps a matrix, asserting it is unipotent (the multiplicative identity on
-  /// the diagonal and the additive identity below it). Panics otherwise.
+  /// Wraps a matrix, asserting it is unipotent with respect to the order on
+  /// `B`: the diagonal is the multiplicative identity, and the `(row, col)`
+  /// entry is the additive identity unless `row < col`. When `B` is only
+  /// partially ordered, this includes the entries at incomparable pairs,
+  /// matching [`from_fn`](Self::from_fn). Panics otherwise.
   pub fn from_matrix(m: Matrix<R, B>) -> UnipotentMatrix<R, B> {
-    let n = B::DIM;
-    for i in 0..n {
-      for j in 0..n {
-        if i == j {
-          assert!(
-            m[(i, j)].is_mul_id(),
+    for (r, i) in B::elements().enumerate() {
+      for (c, j) in B::elements().enumerate() {
+        match i.partial_cmp(&j) {
+          Some(std::cmp::Ordering::Equal) => assert!(
+            m[(r, c)].is_mul_id(),
             "diagonal must be the multiplicative identity"
-          );
-        } else if i > j {
-          assert!(m[(i, j)].is_add_id(), "below-diagonal entries must be zero");
+          ),
+          Some(std::cmp::Ordering::Less) => {}
+          _ => assert!(
+            m[(r, c)].is_add_id(),
+            "entries off the order of the basis must be zero"
+          ),
         }
       }
     }
@@ -171,6 +176,42 @@ mod tests {
 
   type U = UnipotentMatrix<i32, StandardBasis<3>>;
 
+  // The "V" poset: `v0 < v2` and `v1 < v2`, with `v0` and `v1` incomparable.
+  // Its index order is a linear extension, so index-based triangularity checks
+  // cannot tell incomparable pairs apart from comparable ones.
+  #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+  struct V(usize);
+
+  impl std::fmt::Display for V {
+    fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
+      write!(fmt, "v{}", self.0)
+    }
+  }
+
+  impl Basis for V {
+    const DIM: usize = 3;
+
+    fn elements() -> impl Iterator<Item = Self> {
+      (0..Self::DIM).map(V)
+    }
+
+    fn index(self) -> usize {
+      self.0
+    }
+  }
+
+  impl PartialOrd for V {
+    fn partial_cmp(&self, other: &V) -> Option<std::cmp::Ordering> {
+      use std::cmp::Ordering;
+      match (self.0, other.0) {
+        (a, b) if a == b => Some(Ordering::Equal),
+        (0 | 1, 2) => Some(Ordering::Less),
+        (2, 0 | 1) => Some(Ordering::Greater),
+        _ => None,
+      }
+    }
+  }
+
   fn sample() -> U {
     // [[1,1,2],[0,1,3],[0,0,1]]
     U::from_fn(|i, j| (i.index() + j.index()) as i32)
@@ -246,5 +287,25 @@ mod tests {
   #[should_panic]
   fn from_matrix_rejects_non_unipotent() {
     let _ = U::from_matrix(Matrix::add_id());
+  }
+
+  #[test]
+  fn from_matrix_accepts_matrices_supported_on_the_order() {
+    let m = Matrix::<i32, V>::from_rows([[1, 0, 5], [0, 1, 7], [0, 0, 1]]);
+    let u = UnipotentMatrix::from_matrix(m);
+    assert_eq!(u[(V(0), V(2))], 5);
+    // The nilpotent part is also supported on the order.
+    use crate::matrix::NilpotentMatrix;
+    let n: NilpotentMatrix<i32, V> = u.into();
+    assert_eq!(n[(1, 2)], 7);
+  }
+
+  #[test]
+  #[should_panic]
+  fn from_matrix_rejects_entries_at_incomparable_pairs() {
+    // `(v0, v1)` is above the diagonal by index, but `v0` and `v1` are
+    // incomparable.
+    let m = Matrix::<i32, V>::from_rows([[1, 4, 0], [0, 1, 0], [0, 0, 1]]);
+    let _ = UnipotentMatrix::from_matrix(m);
   }
 }

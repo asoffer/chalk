@@ -65,15 +65,17 @@ impl<R: Ring, B: PartialOrdBasis> NilpotentMatrix<R, B> {
     }))
   }
 
-  /// Wraps a matrix, asserting it is strictly upper triangular (the additive
-  /// identity on and below the diagonal). Panics otherwise.
+  /// Wraps a matrix, asserting it is strictly upper triangular with respect to
+  /// the order on `B`: the `(row, col)` entry must be the additive identity
+  /// unless `row < col`. When `B` is only partially ordered, this includes the
+  /// entries at incomparable pairs, matching [`from_fn`](Self::from_fn). Panics
+  /// otherwise.
   pub fn from_matrix(m: Matrix<R, B>) -> NilpotentMatrix<R, B> {
-    let n = B::DIM;
-    for i in 0..n {
-      for j in 0..n {
-        if i >= j {
+    for (r, i) in B::elements().enumerate() {
+      for (c, j) in B::elements().enumerate() {
+        if i.partial_cmp(&j) != Some(std::cmp::Ordering::Less) {
           assert!(
-            m[(i, j)].is_add_id(),
+            m[(r, c)].is_add_id(),
             "matrix is not strictly upper triangular"
           );
         }
@@ -152,6 +154,42 @@ mod tests {
 
   type N = NilpotentMatrix<i32, StandardBasis<3>>;
 
+  // The "V" poset: `v0 < v2` and `v1 < v2`, with `v0` and `v1` incomparable.
+  // Its index order is a linear extension, so index-based triangularity checks
+  // cannot tell incomparable pairs apart from comparable ones.
+  #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+  struct V(usize);
+
+  impl std::fmt::Display for V {
+    fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
+      write!(fmt, "v{}", self.0)
+    }
+  }
+
+  impl Basis for V {
+    const DIM: usize = 3;
+
+    fn elements() -> impl Iterator<Item = Self> {
+      (0..Self::DIM).map(V)
+    }
+
+    fn index(self) -> usize {
+      self.0
+    }
+  }
+
+  impl PartialOrd for V {
+    fn partial_cmp(&self, other: &V) -> Option<std::cmp::Ordering> {
+      use std::cmp::Ordering;
+      match (self.0, other.0) {
+        (a, b) if a == b => Some(Ordering::Equal),
+        (0 | 1, 2) => Some(Ordering::Less),
+        (2, 0 | 1) => Some(Ordering::Greater),
+        _ => None,
+      }
+    }
+  }
+
   fn sample() -> N {
     // [[0,1,2],[0,0,3],[0,0,0]]
     N::from_fn(|i, j| (i.index() + j.index()) as i32)
@@ -208,5 +246,31 @@ mod tests {
   #[should_panic]
   fn from_matrix_rejects_non_strictly_upper() {
     let _ = N::from_matrix(Matrix::mul_id());
+  }
+
+  #[test]
+  fn from_fn_zeros_incomparable_pairs() {
+    let n = NilpotentMatrix::<i32, V>::from_fn(|_, _| 1);
+    assert_eq!(n[(0, 2)], 1);
+    assert_eq!(n[(1, 2)], 1);
+    assert_eq!(n[(0, 1)], 0);
+    assert_eq!(n[(1, 0)], 0);
+  }
+
+  #[test]
+  fn from_matrix_accepts_matrices_supported_on_the_order() {
+    let m = Matrix::<i32, V>::from_rows([[0, 0, 5], [0, 0, 7], [0, 0, 0]]);
+    let n = NilpotentMatrix::from_matrix(m);
+    assert_eq!(n[(0, 2)], 5);
+    assert_eq!(n[(1, 2)], 7);
+  }
+
+  #[test]
+  #[should_panic]
+  fn from_matrix_rejects_entries_at_incomparable_pairs() {
+    // `(v0, v1)` is above the diagonal by index, but `v0` and `v1` are
+    // incomparable.
+    let m = Matrix::<i32, V>::from_rows([[0, 4, 0], [0, 0, 0], [0, 0, 0]]);
+    let _ = NilpotentMatrix::from_matrix(m);
   }
 }
