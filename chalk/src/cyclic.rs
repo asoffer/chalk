@@ -77,6 +77,15 @@ impl<'a, const N: usize> std::ops::SubAssign<&'a ZMod<N>> for ZMod<N> {
   }
 }
 
+impl<const N: usize> std::ops::Neg for ZMod<N> {
+  type Output = ZMod<N>;
+  fn neg(self) -> ZMod<N> {
+    let mut result = ZMod::default();
+    result -= &self;
+    result
+  }
+}
+
 impl<'a, const N: usize> std::ops::MulAssign<&'a ZMod<N>> for ZMod<N> {
   fn mul_assign(&mut self, ZMod(rhs): &'a ZMod<N>) {
     self.0 *= rhs;
@@ -126,6 +135,24 @@ mod tests {
     assert_eq!(ZMod::<7>::mul_id(), z::<7>(1));
     assert!(ZMod::<7>::add_id().is_add_id());
     assert!(ZMod::<7>::mul_id().is_mul_id());
+  }
+
+  #[test]
+  fn neg_is_the_additive_inverse() {
+    assert_eq!(-z::<7>(0), z::<7>(0));
+    assert_eq!(-z::<7>(3), z::<7>(4));
+    assert_eq!(-z::<10>(1), z::<10>(9));
+    for n in 0..10 {
+      assert!((z::<10>(n) + &-z::<10>(n)).is_add_id());
+    }
+  }
+
+  fn is_ring<R: crate::Ring>() {}
+
+  #[test]
+  fn zmod_is_a_ring() {
+    is_ring::<ZMod<7>>();
+    is_ring::<ZMod<10>>();
   }
 
   #[test]
