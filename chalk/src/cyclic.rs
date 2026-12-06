@@ -4,7 +4,7 @@ use crate::AddIdentity;
 use crate::Binary;
 use crate::MulIdentity;
 
-#[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Copy, Clone, Debug, Default, Eq, Hash, PartialEq)]
 #[chalk(
   |> Ring
 )]
@@ -178,5 +178,12 @@ mod tests {
         }
       }
     }
+  }
+
+  #[test]
+  fn equal_residues_hash_equally() {
+    use std::collections::HashSet;
+    let set: HashSet<ZMod<7>> = [1, 8, 15, 2].into_iter().map(z::<7>).collect();
+    assert_eq!(set.len(), 2);
   }
 }

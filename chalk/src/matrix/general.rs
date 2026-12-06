@@ -58,6 +58,12 @@ impl<R: Ring, B: Basis> PartialEq for Matrix<R, B> {
 
 impl<R: Ring, B: Basis> Eq for Matrix<R, B> {}
 
+impl<R: Ring + std::hash::Hash, B: Basis> std::hash::Hash for Matrix<R, B> {
+  fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+    self.entries.hash(state);
+  }
+}
+
 impl<R: Ring, B: Basis> Binary for Matrix<R, B> {
   type Rhs = Self;
   fn into_rhs(&self) -> &Self {
@@ -350,5 +356,15 @@ mod tests {
   #[should_panic]
   fn index_out_of_range_panics() {
     let _ = M::add_id()[(3, 0)];
+  }
+
+  #[test]
+  fn equal_matrices_hash_equally() {
+    use std::collections::HashSet;
+    let set: HashSet<M> =
+      [M::mul_id(), M::add_id(), M::mul_id() - &M::add_id()]
+        .into_iter()
+        .collect();
+    assert_eq!(set.len(), 2);
   }
 }

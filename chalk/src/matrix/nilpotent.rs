@@ -44,6 +44,14 @@ impl<R: Ring, B: PartialOrdBasis> PartialEq for NilpotentMatrix<R, B> {
 
 impl<R: Ring, B: PartialOrdBasis> Eq for NilpotentMatrix<R, B> {}
 
+impl<R: Ring + std::hash::Hash, B: PartialOrdBasis> std::hash::Hash
+  for NilpotentMatrix<R, B>
+{
+  fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+    self.0.hash(state);
+  }
+}
+
 impl<R: Ring, B: PartialOrdBasis> Binary for NilpotentMatrix<R, B> {
   type Rhs = Self;
   fn into_rhs(&self) -> &Self {

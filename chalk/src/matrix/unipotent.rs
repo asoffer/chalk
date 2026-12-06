@@ -47,6 +47,14 @@ impl<R: Ring, B: PartialOrdBasis> PartialEq for UnipotentMatrix<R, B> {
 
 impl<R: Ring, B: PartialOrdBasis> Eq for UnipotentMatrix<R, B> {}
 
+impl<R: Ring + std::hash::Hash, B: PartialOrdBasis> std::hash::Hash
+  for UnipotentMatrix<R, B>
+{
+  fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+    self.0.hash(state);
+  }
+}
+
 impl<R: Ring, B: PartialOrdBasis> Binary for UnipotentMatrix<R, B> {
   type Rhs = Self;
   fn into_rhs(&self) -> &Self {
@@ -307,5 +315,17 @@ mod tests {
     // incomparable.
     let m = Matrix::<i32, V>::from_rows([[1, 4, 0], [0, 1, 0], [0, 0, 1]]);
     let _ = UnipotentMatrix::from_matrix(m);
+  }
+
+  #[test]
+  fn equal_unipotents_hash_equally() {
+    use std::collections::HashSet;
+    let set: HashSet<U> = [sample(), U::mul_id(), sample() * &U::mul_id()]
+      .into_iter()
+      .collect();
+    assert_eq!(set.len(), 2);
+    let set: HashSet<NilpotentMatrix<i32, StandardBasis<3>>> =
+      set.into_iter().map(Into::into).collect();
+    assert_eq!(set.len(), 2);
   }
 }
