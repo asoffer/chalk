@@ -62,9 +62,18 @@ fn chalk_impl(attr: TokenStream, item: &Item) -> TokenStream {
     .params
     .iter()
     .map(|g| match g {
-      GenericParam::Lifetime(l) => &l.lifetime.ident,
-      GenericParam::Type(t) => &t.ident,
-      GenericParam::Const(c) => &c.ident,
+      GenericParam::Lifetime(l) => {
+        let lifetime = &l.lifetime;
+        quote!(#lifetime)
+      }
+      GenericParam::Type(t) => {
+        let ident = &t.ident;
+        quote!(#ident)
+      }
+      GenericParam::Const(c) => {
+        let ident = &c.ident;
+        quote!(#ident)
+      }
     })
     .collect();
 
